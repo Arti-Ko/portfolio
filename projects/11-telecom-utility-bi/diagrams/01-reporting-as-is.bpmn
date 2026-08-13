@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_reporting_asis"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="portfolio/tools/bpmn_gen.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_reporting_asis">
+    <bpmn:participant id="Participant_reporting_asis" name="Сводная отчётность до внедрения единого слоя данных" processRef="Process_reporting_asis" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_reporting_asis" name="Подготовка сводной управленческой отчётности (AS-IS)" isExecutable="false">
+    <bpmn:documentation>Семь подразделений, у трёх собственные базы с разной структурой полей, у остальных таблицы и бумага. Интеграций нет. Узкое место — цикл ручного сведения: не сошлось, нашли расхождение, свели заново.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_reporting_asis">
+      <bpmn:lane id="Lane_head" name="Руководитель">
+        <bpmn:flowNodeRef>Start_req</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ask</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_receive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_analyst" name="Аналитик сводной отчётности">
+        <bpmn:flowNodeRef>G_single</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_export</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_spread</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_match</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_units" name="Подразделения">
+        <bpmn:flowNodeRef>T_prepare</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_find</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+      <bpmn:startEvent id="Start_req" name="Нужен сводный отчёт
+за период">
+        <bpmn:outgoing>Flow_01</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="T_ask" name="Запросить отчёт
+у аналитика">
+        <bpmn:incoming>Flow_01</bpmn:incoming>
+        <bpmn:outgoing>Flow_02</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="G_single" name="Данные есть
+в одной системе?">
+        <bpmn:incoming>Flow_02</bpmn:incoming>
+        <bpmn:outgoing>Flow_03</bpmn:outgoing>
+        <bpmn:outgoing>Flow_04</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="T_export" name="Выгрузить из системы
+в Excel">
+        <bpmn:incoming>Flow_03</bpmn:incoming>
+        <bpmn:outgoing>Flow_07</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="T_spread" name="Разослать запрос
+в 4–6 подразделений">
+        <bpmn:incoming>Flow_04</bpmn:incoming>
+        <bpmn:outgoing>Flow_05</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:userTask id="T_prepare" name="Подготовить выгрузку
+в своём формате">
+        <bpmn:incoming>Flow_05</bpmn:incoming>
+        <bpmn:outgoing>Flow_06</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="T_merge" name="Свести данные вручную
+в общий файл">
+        <bpmn:incoming>Flow_06</bpmn:incoming>
+        <bpmn:incoming>Flow_07</bpmn:incoming>
+        <bpmn:incoming>Flow_10</bpmn:incoming>
+        <bpmn:outgoing>Flow_08</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="G_match" name="Цифры сходятся
+между собой?">
+        <bpmn:incoming>Flow_08</bpmn:incoming>
+        <bpmn:outgoing>Flow_09</bpmn:outgoing>
+        <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="T_find" name="Найти расхождение
+и поправить источник">
+        <bpmn:incoming>Flow_09</bpmn:incoming>
+        <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="T_receive" name="Получить отчёт">
+        <bpmn:incoming>Flow_11</bpmn:incoming>
+        <bpmn:outgoing>Flow_12</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:endEvent id="End_done" name="Отчёт готов,
+через месяц цикл заново">
+        <bpmn:incoming>Flow_12</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_req" targetRef="T_ask" />
+      <bpmn:sequenceFlow id="Flow_02" sourceRef="T_ask" targetRef="G_single" />
+      <bpmn:sequenceFlow id="Flow_03" name="да" sourceRef="G_single" targetRef="T_export" />
+      <bpmn:sequenceFlow id="Flow_04" name="нет" sourceRef="G_single" targetRef="T_spread" />
+      <bpmn:sequenceFlow id="Flow_05" sourceRef="T_spread" targetRef="T_prepare" />
+      <bpmn:sequenceFlow id="Flow_06" sourceRef="T_prepare" targetRef="T_merge" />
+      <bpmn:sequenceFlow id="Flow_07" sourceRef="T_export" targetRef="T_merge" />
+      <bpmn:sequenceFlow id="Flow_08" sourceRef="T_merge" targetRef="G_match" />
+      <bpmn:sequenceFlow id="Flow_09" name="нет" sourceRef="G_match" targetRef="T_find" />
+      <bpmn:sequenceFlow id="Flow_10" name="свести заново" sourceRef="T_find" targetRef="T_merge" />
+      <bpmn:sequenceFlow id="Flow_11" name="да" sourceRef="G_match" targetRef="T_receive" />
+      <bpmn:sequenceFlow id="Flow_12" sourceRef="T_receive" targetRef="End_done" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_reporting_asis">
+    <bpmndi:BPMNPlane id="Plane_reporting_asis" bpmnElement="Collaboration_reporting_asis">
+      <bpmndi:BPMNShape id="Shape_Participant_reporting_asis" bpmnElement="Participant_reporting_asis" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1780" height="670" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_head" bpmnElement="Lane_head" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1750" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_analyst" bpmnElement="Lane_analyst" isHorizontal="true">
+        <dc:Bounds x="190" y="260" width="1750" height="310" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_units" bpmnElement="Lane_units" isHorizontal="true">
+        <dc:Bounds x="190" y="570" width="1750" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_req" bpmnElement="Start_req">
+        <dc:Bounds x="267" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="232" y="194" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_ask" bpmnElement="T_ask">
+        <dc:Bounds x="415" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_single" bpmnElement="G_single">
+        <dc:Bounds x="640" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="605" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_export" bpmnElement="T_export">
+        <dc:Bounds x="795" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_spread" bpmnElement="T_spread">
+        <dc:Bounds x="795" y="440" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_prepare" bpmnElement="T_prepare">
+        <dc:Bounds x="985" y="620" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_merge" bpmnElement="T_merge">
+        <dc:Bounds x="1175" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_match" bpmnElement="G_match">
+        <dc:Bounds x="1400" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1365" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_find" bpmnElement="T_find">
+        <dc:Bounds x="1555" y="620" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_receive" bpmnElement="T_receive">
+        <dc:Bounds x="1555" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_done" bpmnElement="End_done">
+        <dc:Bounds x="1787" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1752" y="194" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_01" bpmnElement="Flow_01">
+        <di:waypoint x="303" y="170" />
+        <di:waypoint x="415" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_02" bpmnElement="Flow_02">
+        <di:waypoint x="535" y="170" />
+        <di:waypoint x="587" y="170" />
+        <di:waypoint x="587" y="350" />
+        <di:waypoint x="640" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_03" bpmnElement="Flow_03">
+        <di:waypoint x="690" y="350" />
+        <di:waypoint x="795" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="775" y="326" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_04" bpmnElement="Flow_04">
+        <di:waypoint x="690" y="350" />
+        <di:waypoint x="742" y="350" />
+        <di:waypoint x="742" y="480" />
+        <di:waypoint x="795" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="722" y="456" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_05" bpmnElement="Flow_05">
+        <di:waypoint x="915" y="480" />
+        <di:waypoint x="950" y="480" />
+        <di:waypoint x="950" y="660" />
+        <di:waypoint x="985" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_06" bpmnElement="Flow_06">
+        <di:waypoint x="1105" y="660" />
+        <di:waypoint x="1140" y="660" />
+        <di:waypoint x="1140" y="350" />
+        <di:waypoint x="1175" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_07" bpmnElement="Flow_07">
+        <di:waypoint x="915" y="350" />
+        <di:waypoint x="1175" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_08" bpmnElement="Flow_08">
+        <di:waypoint x="1295" y="350" />
+        <di:waypoint x="1400" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_09" bpmnElement="Flow_09">
+        <di:waypoint x="1450" y="350" />
+        <di:waypoint x="1502" y="350" />
+        <di:waypoint x="1502" y="660" />
+        <di:waypoint x="1555" y="660" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1482" y="636" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="1615" y="700" />
+        <di:waypoint x="1615" y="745" />
+        <di:waypoint x="1235" y="745" />
+        <di:waypoint x="1235" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1215" y="721" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
+        <di:waypoint x="1450" y="350" />
+        <di:waypoint x="1502" y="350" />
+        <di:waypoint x="1502" y="170" />
+        <di:waypoint x="1555" y="170" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1482" y="146" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
+        <di:waypoint x="1675" y="170" />
+        <di:waypoint x="1787" y="170" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,36 @@
+flowchart LR
+    subgraph Lane_user["Пользователь роли"]
+        direction LR
+        Start_question(("Возник управленческий<br/>вопрос"))
+        T_open["Открыть дашборд<br/>своей роли"]
+        T_build["Собрать срез<br/>из доступных полей"]
+        T_claim["Отправить заявку<br/>на расширение доступа"]
+        T_drill["Провалиться: район,<br/>ЖК, корпус, абонент"]
+        End_decision(("Решение принято по данным,<br/>без ручной сборки"))
+    end
+    subgraph Lane_platform["Платформа данных и BI"]
+        direction LR
+        G_access{"Есть доступ<br/>к массиву данных?"}
+    end
+    subgraph Lane_owner["Владелец данных"]
+        direction LR
+        T_decide["Рассмотреть заявку<br/>и выдать доступ"]
+    end
+    Start_question --> T_open
+    T_open --> G_access
+    G_access -- "да" --> T_build
+    G_access -- "нет" --> T_claim
+    T_claim --> T_decide
+    T_decide -- "доступ выдан" --> G_access
+    T_build --> T_drill
+    T_drill --> End_decision
+    classDef evStart fill:#1f7a3f,stroke:#0f4523,color:#ffffff
+    classDef evEnd fill:#8a1f1f,stroke:#4a0f0f,color:#ffffff
+    classDef gw fill:#e0a800,stroke:#8a6800,color:#1a1a1a
+    classDef userTask fill:#2b5d8a,stroke:#143349,color:#ffffff
+    classDef msgTask fill:#5a3a7a,stroke:#2e1c40,color:#ffffff
+    class Start_question evStart
+    class T_open,T_build,T_decide,T_drill userTask
+    class G_access gw
+    class T_claim msgTask
+    class End_decision evEnd

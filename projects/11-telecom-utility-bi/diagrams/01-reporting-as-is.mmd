@@ -1,0 +1,43 @@
+flowchart LR
+    subgraph Lane_head["Руководитель"]
+        direction LR
+        Start_req(("Нужен сводный отчёт<br/>за период"))
+        T_ask["Запросить отчёт<br/>у аналитика"]
+        T_receive["Получить отчёт"]
+        End_done(("Отчёт готов,<br/>через месяц цикл заново"))
+    end
+    subgraph Lane_analyst["Аналитик сводной отчётности"]
+        direction LR
+        G_single{"Данные есть<br/>в одной системе?"}
+        T_export["Выгрузить из системы<br/>в Excel"]
+        T_spread["Разослать запрос<br/>в 4–6 подразделений"]
+        T_merge["Свести данные вручную<br/>в общий файл"]
+        G_match{"Цифры сходятся<br/>между собой?"}
+    end
+    subgraph Lane_units["Подразделения"]
+        direction LR
+        T_prepare["Подготовить выгрузку<br/>в своём формате"]
+        T_find["Найти расхождение<br/>и поправить источник"]
+    end
+    Start_req --> T_ask
+    T_ask --> G_single
+    G_single -- "да" --> T_export
+    G_single -- "нет" --> T_spread
+    T_spread --> T_prepare
+    T_prepare --> T_merge
+    T_export --> T_merge
+    T_merge --> G_match
+    G_match -- "нет" --> T_find
+    T_find -- "свести заново" --> T_merge
+    G_match -- "да" --> T_receive
+    T_receive --> End_done
+    classDef evStart fill:#1f7a3f,stroke:#0f4523,color:#ffffff
+    classDef evEnd fill:#8a1f1f,stroke:#4a0f0f,color:#ffffff
+    classDef gw fill:#e0a800,stroke:#8a6800,color:#1a1a1a
+    classDef userTask fill:#2b5d8a,stroke:#143349,color:#ffffff
+    classDef msgTask fill:#5a3a7a,stroke:#2e1c40,color:#ffffff
+    class Start_req evStart
+    class T_ask,T_export,T_prepare,T_merge,T_find,T_receive userTask
+    class G_single,G_match gw
+    class T_spread msgTask
+    class End_done evEnd

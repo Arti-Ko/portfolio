@@ -1,0 +1,38 @@
+flowchart LR
+    subgraph Lane_src["Источники подразделений"]
+        direction LR
+        T_extract["Отдать данные:<br/>реплика БД, API, выгрузка"]
+    end
+    subgraph Lane_core["Слой данных"]
+        direction LR
+        Start_window(("Наступило окно<br/>загрузки"))
+        T_land["Принять сырые копии<br/>источников"]
+        T_map["Применить маппинг:<br/>типы и справочные значения"]
+        G_dq{"Данные прошли<br/>проверки качества?"}
+        T_keys["Разрешить ключи:<br/>договор, клиент, точка"]
+        T_quarantine["Отвести строки в карантин,<br/>уведомить владельца"]
+        T_marts["Пересобрать витрины<br/>по предметным областям"]
+    end
+    subgraph Lane_bi["BI-платформа"]
+        direction LR
+        T_datasets["Обновить датасеты<br/>и вычисляемые метрики"]
+        End_ready(("Дашборды актуальны"))
+    end
+    Start_window --> T_extract
+    T_extract --> T_land
+    T_land --> T_map
+    T_map --> G_dq
+    G_dq -- "да" --> T_keys
+    G_dq -- "нет" --> T_quarantine
+    T_quarantine -- "после исправления" --> T_map
+    T_keys --> T_marts
+    T_marts --> T_datasets
+    T_datasets --> End_ready
+    classDef evStart fill:#1f7a3f,stroke:#0f4523,color:#ffffff
+    classDef evEnd fill:#8a1f1f,stroke:#4a0f0f,color:#ffffff
+    classDef gw fill:#e0a800,stroke:#8a6800,color:#1a1a1a
+    classDef svcTask fill:#3a3f4b,stroke:#1b1e24,color:#ffffff
+    class Start_window evStart
+    class T_extract,T_land,T_map,T_quarantine,T_keys,T_marts,T_datasets svcTask
+    class G_dq gw
+    class End_ready evEnd

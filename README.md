@@ -187,6 +187,27 @@ user flow-диаграммы со свимлейнами и закрывает �
 
 ---
 
+### [11. Сквозная аналитика для оператора связи и ЖКХ](projects/11-telecom-utility-bi/)
+
+`TELECOM / UTILITIES` · Apache Superset, PostgreSQL, SQL, 152-ФЗ
+
+Семь подразделений, у трёх собственные базы с разной структурой полей, у
+остальных таблицы и бумага, интеграций нет. Главный риск оказался не в
+инструменте: в одной системе идентификатор означает договор, в другой —
+клиента, и пока не зафиксирована единица учёта, сводная цифра складывает
+разное.
+
+**7** подразделений · **3** разнородные БД · развёртывание только в контуре заказчика
+
+[Карта источников](projects/11-telecom-utility-bi/source-map.md) ·
+[Выбор платформы](projects/11-telecom-utility-bi/platform-selection.md) ·
+[BPMN](projects/11-telecom-utility-bi/bpmn.md) ·
+[C4](projects/11-telecom-utility-bi/c4.md) ·
+[User Stories](projects/11-telecom-utility-bi/user-stories.md) ·
+[Use Cases](projects/11-telecom-utility-bi/use-cases.md)
+
+---
+
 ## Что где лежит
 
 ```
@@ -207,7 +228,8 @@ projects/
 ├── 07-mass-hiring-platform/     — + adr-event-bus.md
 ├── 08-oncology-symptom-tracker/ — + discovery.md
 ├── 09-b2b-task-messenger/       — + discovery-questions.md
-└── 10-construction-platform/    — + requirements-log.md
+├── 10-construction-platform/    — + requirements-log.md
+└── 11-telecom-utility-bi/       — + source-map.md, platform-selection.md
 tools/                     — генератор BPMN и Mermaid из моделей
 ```
 
@@ -245,6 +267,6 @@ python3 tools/build_diagrams.py
 
 Зависимостей нет — только стандартная библиотека Python 3.10+.
 
-Все девятнадцать моделей проверены парсером `bpmn-moddle` (тот же, что использует
+Все двадцать две модели проверены парсером `bpmn-moddle` (тот же, что использует
 bpmn.io) на уникальность идентификаторов, полноту дорожек, связность графа и
 наличие DI-элементов для каждого узла и связи.

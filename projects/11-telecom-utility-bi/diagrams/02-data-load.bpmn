@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_data_load"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="portfolio/tools/bpmn_gen.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_data_load">
+    <bpmn:participant id="Participant_data_load" name="Наполнение единого слоя данных" processRef="Process_data_load" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_data_load" name="Регламентная загрузка и разрешение ключей" isExecutable="false">
+    <bpmn:documentation>Ключевой этап, на который в реализации ушло основное время. Разрешение ключей вынесено на уровень базы, до BI: в одной системе идентификатор означает договор, в другой — клиента.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_data_load">
+      <bpmn:lane id="Lane_src" name="Источники подразделений">
+        <bpmn:flowNodeRef>T_extract</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_core" name="Слой данных">
+        <bpmn:flowNodeRef>Start_window</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_land</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_map</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_dq</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_quarantine</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_keys</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_marts</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_bi" name="BI-платформа">
+        <bpmn:flowNodeRef>T_datasets</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ready</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+      <bpmn:startEvent id="Start_window" name="Наступило окно
+загрузки">
+        <bpmn:outgoing>Flow_01</bpmn:outgoing>
+        <bpmn:timerEventDefinition />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="T_extract" name="Отдать данные:
+реплика БД, API, выгрузка">
+        <bpmn:incoming>Flow_01</bpmn:incoming>
+        <bpmn:outgoing>Flow_02</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_land" name="Принять сырые копии
+источников">
+        <bpmn:incoming>Flow_02</bpmn:incoming>
+        <bpmn:outgoing>Flow_03</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_map" name="Применить маппинг:
+типы и справочные значения">
+        <bpmn:incoming>Flow_03</bpmn:incoming>
+        <bpmn:incoming>Flow_07</bpmn:incoming>
+        <bpmn:outgoing>Flow_04</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="G_dq" name="Данные прошли
+проверки качества?">
+        <bpmn:incoming>Flow_04</bpmn:incoming>
+        <bpmn:outgoing>Flow_05</bpmn:outgoing>
+        <bpmn:outgoing>Flow_06</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="T_quarantine" name="Отвести строки в карантин,
+уведомить владельца">
+        <bpmn:incoming>Flow_06</bpmn:incoming>
+        <bpmn:outgoing>Flow_07</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_keys" name="Разрешить ключи:
+договор, клиент, точка">
+        <bpmn:incoming>Flow_05</bpmn:incoming>
+        <bpmn:outgoing>Flow_08</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_marts" name="Пересобрать витрины
+по предметным областям">
+        <bpmn:incoming>Flow_08</bpmn:incoming>
+        <bpmn:outgoing>Flow_09</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_datasets" name="Обновить датасеты
+и вычисляемые метрики">
+        <bpmn:incoming>Flow_09</bpmn:incoming>
+        <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="End_ready" name="Дашборды актуальны">
+        <bpmn:incoming>Flow_10</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_window" targetRef="T_extract" />
+      <bpmn:sequenceFlow id="Flow_02" sourceRef="T_extract" targetRef="T_land" />
+      <bpmn:sequenceFlow id="Flow_03" sourceRef="T_land" targetRef="T_map" />
+      <bpmn:sequenceFlow id="Flow_04" sourceRef="T_map" targetRef="G_dq" />
+      <bpmn:sequenceFlow id="Flow_05" name="да" sourceRef="G_dq" targetRef="T_keys" />
+      <bpmn:sequenceFlow id="Flow_06" name="нет" sourceRef="G_dq" targetRef="T_quarantine" />
+      <bpmn:sequenceFlow id="Flow_07" name="после исправления" sourceRef="T_quarantine" targetRef="T_map" />
+      <bpmn:sequenceFlow id="Flow_08" sourceRef="T_keys" targetRef="T_marts" />
+      <bpmn:sequenceFlow id="Flow_09" sourceRef="T_marts" targetRef="T_datasets" />
+      <bpmn:sequenceFlow id="Flow_10" sourceRef="T_datasets" targetRef="End_ready" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_data_load">
+    <bpmndi:BPMNPlane id="Plane_data_load" bpmnElement="Collaboration_data_load">
+      <bpmndi:BPMNShape id="Shape_Participant_data_load" bpmnElement="Participant_data_load" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1780" height="670" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_src" bpmnElement="Lane_src" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1750" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_core" bpmnElement="Lane_core" isHorizontal="true">
+        <dc:Bounds x="190" y="260" width="1750" height="310" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_bi" bpmnElement="Lane_bi" isHorizontal="true">
+        <dc:Bounds x="190" y="570" width="1750" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_window" bpmnElement="Start_window">
+        <dc:Bounds x="267" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="232" y="374" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_extract" bpmnElement="T_extract">
+        <dc:Bounds x="415" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_land" bpmnElement="T_land">
+        <dc:Bounds x="605" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_map" bpmnElement="T_map">
+        <dc:Bounds x="795" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_dq" bpmnElement="G_dq">
+        <dc:Bounds x="1020" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="985" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_quarantine" bpmnElement="T_quarantine">
+        <dc:Bounds x="1175" y="440" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_keys" bpmnElement="T_keys">
+        <dc:Bounds x="1175" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_marts" bpmnElement="T_marts">
+        <dc:Bounds x="1365" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_datasets" bpmnElement="T_datasets">
+        <dc:Bounds x="1555" y="620" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ready" bpmnElement="End_ready">
+        <dc:Bounds x="1787" y="642" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1752" y="684" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_01" bpmnElement="Flow_01">
+        <di:waypoint x="303" y="350" />
+        <di:waypoint x="359" y="350" />
+        <di:waypoint x="359" y="170" />
+        <di:waypoint x="415" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_02" bpmnElement="Flow_02">
+        <di:waypoint x="535" y="170" />
+        <di:waypoint x="570" y="170" />
+        <di:waypoint x="570" y="350" />
+        <di:waypoint x="605" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_03" bpmnElement="Flow_03">
+        <di:waypoint x="725" y="350" />
+        <di:waypoint x="795" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_04" bpmnElement="Flow_04">
+        <di:waypoint x="915" y="350" />
+        <di:waypoint x="1020" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_05" bpmnElement="Flow_05">
+        <di:waypoint x="1070" y="350" />
+        <di:waypoint x="1175" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1155" y="326" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_06" bpmnElement="Flow_06">
+        <di:waypoint x="1070" y="350" />
+        <di:waypoint x="1122" y="350" />
+        <di:waypoint x="1122" y="480" />
+        <di:waypoint x="1175" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1102" y="456" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_07" bpmnElement="Flow_07">
+        <di:waypoint x="1235" y="520" />
+        <di:waypoint x="1235" y="565" />
+        <di:waypoint x="855" y="565" />
+        <di:waypoint x="855" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="835" y="541" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_08" bpmnElement="Flow_08">
+        <di:waypoint x="1295" y="350" />
+        <di:waypoint x="1365" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_09" bpmnElement="Flow_09">
+        <di:waypoint x="1485" y="350" />
+        <di:waypoint x="1520" y="350" />
+        <di:waypoint x="1520" y="660" />
+        <di:waypoint x="1555" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="1675" y="660" />
+        <di:waypoint x="1787" y="660" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

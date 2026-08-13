@@ -1047,6 +1047,132 @@ stage_acceptance = Model(
 )
 
 
+# --------------------------------------------------------------------------
+# Проект 11 — Сквозная аналитика для оператора связи и ЖКХ
+# --------------------------------------------------------------------------
+
+reporting_asis = Model(
+    id="reporting_asis",
+    name="Подготовка сводной управленческой отчётности (AS-IS)",
+    pool_name="Сводная отчётность до внедрения единого слоя данных",
+    documentation=(
+        "Семь подразделений, у трёх собственные базы с разной структурой "
+        "полей, у остальных таблицы и бумага. Интеграций нет. Узкое место — "
+        "цикл ручного сведения: не сошлось, нашли расхождение, свели заново."
+    ),
+    lanes=[
+        Lane("Lane_head", "Руководитель", rows=1),
+        Lane("Lane_analyst", "Аналитик сводной отчётности", rows=2),
+        Lane("Lane_units", "Подразделения", rows=1),
+    ],
+    nodes=[
+        Start("Start_req", "Нужен сводный отчёт\nза период", "Lane_head", 0),
+        Task("T_ask", "Запросить отчёт\nу аналитика", "Lane_head", 1, kind="user"),
+        Gateway("G_single", "Данные есть\nв одной системе?", "Lane_analyst", 2),
+        Task("T_export", "Выгрузить из системы\nв Excel", "Lane_analyst", 3, kind="user"),
+        Task("T_spread", "Разослать запрос\nв 4–6 подразделений", "Lane_analyst", 3, row=1, kind="send"),
+        Task("T_prepare", "Подготовить выгрузку\nв своём формате", "Lane_units", 4, kind="user"),
+        Task("T_merge", "Свести данные вручную\nв общий файл", "Lane_analyst", 5, kind="user"),
+        Gateway("G_match", "Цифры сходятся\nмежду собой?", "Lane_analyst", 6),
+        Task("T_find", "Найти расхождение\nи поправить источник", "Lane_units", 7, kind="user"),
+        Task("T_receive", "Получить отчёт", "Lane_head", 7, kind="user"),
+        End("End_done", "Отчёт готов,\nчерез месяц цикл заново", "Lane_head", 8),
+    ],
+    flows=[
+        Flow("Start_req", "T_ask"),
+        Flow("T_ask", "G_single"),
+        Flow("G_single", "T_export", "да"),
+        Flow("G_single", "T_spread", "нет"),
+        Flow("T_spread", "T_prepare"),
+        Flow("T_prepare", "T_merge"),
+        Flow("T_export", "T_merge"),
+        Flow("T_merge", "G_match"),
+        Flow("G_match", "T_find", "нет"),
+        Flow("T_find", "T_merge", "свести заново"),
+        Flow("G_match", "T_receive", "да"),
+        Flow("T_receive", "End_done"),
+    ],
+)
+
+
+data_load = Model(
+    id="data_load",
+    name="Регламентная загрузка и разрешение ключей",
+    pool_name="Наполнение единого слоя данных",
+    documentation=(
+        "Ключевой этап, на который в реализации ушло основное время. "
+        "Разрешение ключей вынесено на уровень базы, до BI: в одной системе "
+        "идентификатор означает договор, в другой — клиента."
+    ),
+    lanes=[
+        Lane("Lane_src", "Источники подразделений", rows=1),
+        Lane("Lane_core", "Слой данных", rows=2),
+        Lane("Lane_bi", "BI-платформа", rows=1),
+    ],
+    nodes=[
+        Start("Start_window", "Наступило окно\nзагрузки", "Lane_core", 0, kind="timer"),
+        Task("T_extract", "Отдать данные:\nреплика БД, API, выгрузка", "Lane_src", 1, kind="service"),
+        Task("T_land", "Принять сырые копии\nисточников", "Lane_core", 2, kind="service"),
+        Task("T_map", "Применить маппинг:\nтипы и справочные значения", "Lane_core", 3, kind="service"),
+        Gateway("G_dq", "Данные прошли\nпроверки качества?", "Lane_core", 4),
+        Task("T_quarantine", "Отвести строки в карантин,\nуведомить владельца", "Lane_core", 5, row=1, kind="service"),
+        Task("T_keys", "Разрешить ключи:\nдоговор, клиент, точка", "Lane_core", 5, kind="service"),
+        Task("T_marts", "Пересобрать витрины\nпо предметным областям", "Lane_core", 6, kind="service"),
+        Task("T_datasets", "Обновить датасеты\nи вычисляемые метрики", "Lane_bi", 7, kind="service"),
+        End("End_ready", "Дашборды актуальны", "Lane_bi", 8),
+    ],
+    flows=[
+        Flow("Start_window", "T_extract"),
+        Flow("T_extract", "T_land"),
+        Flow("T_land", "T_map"),
+        Flow("T_map", "G_dq"),
+        Flow("G_dq", "T_keys", "да"),
+        Flow("G_dq", "T_quarantine", "нет"),
+        Flow("T_quarantine", "T_map", "после исправления"),
+        Flow("T_keys", "T_marts"),
+        Flow("T_marts", "T_datasets"),
+        Flow("T_datasets", "End_ready"),
+    ],
+)
+
+
+reporting_tobe = Model(
+    id="reporting_tobe",
+    name="Работа с отчётностью через единый слой данных (TO-BE)",
+    pool_name="Самостоятельная работа пользователя с данными",
+    documentation=(
+        "Разграничение идёт по массивам данных, а не по готовым дашбордам: "
+        "пользователь собирает отчёт сам, поэтому доступ к дашборду ничего "
+        "не ограничивает."
+    ),
+    lanes=[
+        Lane("Lane_user", "Пользователь роли", rows=2),
+        Lane("Lane_platform", "Платформа данных и BI", rows=1),
+        Lane("Lane_owner", "Владелец данных", rows=1),
+    ],
+    nodes=[
+        Start("Start_question", "Возник управленческий\nвопрос", "Lane_user", 0),
+        Task("T_open", "Открыть дашборд\nсвоей роли", "Lane_user", 1, kind="user"),
+        Gateway("G_access", "Есть доступ\nк массиву данных?", "Lane_platform", 2),
+        Task("T_build", "Собрать срез\nиз доступных полей", "Lane_user", 3, kind="user"),
+        Task("T_claim", "Отправить заявку\nна расширение доступа", "Lane_user", 3, row=1, kind="send"),
+        Task("T_decide", "Рассмотреть заявку\nи выдать доступ", "Lane_owner", 4, kind="user"),
+        Task("T_drill", "Провалиться: район,\nЖК, корпус, абонент", "Lane_user", 5, kind="user"),
+        End("End_decision", "Решение принято по данным,\nбез ручной сборки", "Lane_user", 6),
+    ],
+    flows=[
+        Flow("Start_question", "T_open"),
+        Flow("T_open", "G_access"),
+        Flow("G_access", "T_build", "да"),
+        Flow("G_access", "T_claim", "нет"),
+        Flow("T_claim", "T_decide"),
+        Flow("T_decide", "G_access", "доступ выдан"),
+        Flow("T_build", "T_drill"),
+        Flow("T_drill", "End_decision"),
+    ],
+)
+
+
 TARGETS = [
     ("01-telegram-event-bot", "01-registration.bpmn", registration),
     ("01-telegram-event-bot", "02-reminders.bpmn", reminders),
@@ -1067,6 +1193,9 @@ TARGETS = [
     ("09-b2b-task-messenger", "02-crm-sync.bpmn", crm_sync),
     ("10-construction-platform", "01-project-lifecycle.bpmn", project_lifecycle),
     ("10-construction-platform", "02-stage-acceptance.bpmn", stage_acceptance),
+    ("11-telecom-utility-bi", "01-reporting-as-is.bpmn", reporting_asis),
+    ("11-telecom-utility-bi", "02-data-load.bpmn", data_load),
+    ("11-telecom-utility-bi", "03-reporting-to-be.bpmn", reporting_tobe),
 ]
 
 
