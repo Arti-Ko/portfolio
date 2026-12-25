@@ -208,6 +208,44 @@ user flow-диаграммы со свимлейнами и закрывает �
 
 ---
 
+### [12. AI-агент для обработки заявок на обслуживание оборудования](projects/12-agent-service-desk/)
+
+`AI / SYSTEM ANALYSIS` · LLM, tool calling, REST API, идемпотентность
+
+Демонстрационный процесс: превращение свободного текста в проверенный
+черновик, явное подтверждение оператором и восстановление после
+неопределённого результата записи. Модель предлагает, сервер проверяет.
+
+**Синтетический кейс** · без результатов коммерческого внедрения
+
+[BPMN](projects/12-agent-service-desk/bpmn.md) ·
+[C4](projects/12-agent-service-desk/c4.md) ·
+[User Stories](projects/12-agent-service-desk/user-stories.md) ·
+[Use Cases](projects/12-agent-service-desk/use-cases.md) ·
+[API](projects/12-agent-service-desk/api-contract.json) ·
+[Тестовая матрица](projects/12-agent-service-desk/test-matrix.md)
+
+---
+
+### [13. Контур настройки и регрессионной оценки AI-агентов](projects/13-agent-quality-gate/)
+
+`AI QUALITY / SYSTEM ANALYSIS` · LLM, evaluation, сценарная настройка, контроль версий
+
+Демонстрационный контур: от воспроизводимого кейса до сравнения
+конфигураций и допуска версии. Критические инварианты, тестовые адаптеры,
+экспертная оценка и неизменяемые версии.
+
+**Синтетический кейс** · без заявлений об обучении весов модели или внедрении
+
+[BPMN](projects/13-agent-quality-gate/bpmn.md) ·
+[C4](projects/13-agent-quality-gate/c4.md) ·
+[User Stories](projects/13-agent-quality-gate/user-stories.md) ·
+[Use Cases](projects/13-agent-quality-gate/use-cases.md) ·
+[Методика оценки](projects/13-agent-quality-gate/evaluation.md) ·
+[Тестовая матрица](projects/13-agent-quality-gate/test-matrix.md)
+
+---
+
 ## Что где лежит
 
 ```
@@ -229,7 +267,9 @@ projects/
 ├── 08-oncology-symptom-tracker/ — + discovery.md
 ├── 09-b2b-task-messenger/       — + discovery-questions.md
 ├── 10-construction-platform/    — + requirements-log.md
-└── 11-telecom-utility-bi/       — + source-map.md, platform-selection.md
+├── 11-telecom-utility-bi/       — + source-map.md, platform-selection.md
+├── 12-agent-service-desk/      — + api-contract.json, integration.md, test-matrix.md
+└── 13-agent-quality-gate/      — + evaluation.md, fixtures/, test-matrix.md
 tools/                     — генератор BPMN и Mermaid из моделей
 ```
 
@@ -267,6 +307,6 @@ python3 tools/build_diagrams.py
 
 Зависимостей нет — только стандартная библиотека Python 3.10+.
 
-Все двадцать две модели проверены парсером `bpmn-moddle` (тот же, что использует
+Все двадцать шесть моделей проверены парсером `bpmn-moddle` (тот же, что использует
 bpmn.io) на уникальность идентификаторов, полноту дорожек, связность графа и
 наличие DI-элементов для каждого узла и связи.

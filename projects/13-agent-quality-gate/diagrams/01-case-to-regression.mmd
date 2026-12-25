@@ -1,0 +1,41 @@
+flowchart LR
+    subgraph Lane_analyst["Аналитик"]
+        direction LR
+        Start_issue(("Обнаружен дефект"))
+        T_repro["Пересоздать синтетический<br/>вход и результат"]
+        T_rule["Сформулировать<br/>критерий и запреты"]
+    end
+    subgraph Lane_expert["Эксперт"]
+        direction LR
+        T_review["Согласовать ожидание"]
+        G_clear{"Критерий однозначен?"}
+    end
+    subgraph Lane_tuner["Настройщик"]
+        direction LR
+        T_config["Изменить инструкции<br/>или схему инструмента"]
+    end
+    subgraph Lane_control["Контур оценки"]
+        direction LR
+        T_newset["Создать версию<br/>набора тестов"]
+        T_manifest["Закрепить candidate, baseline,<br/>набор и адаптеры"]
+        End_ready(("Готово к оценке"))
+    end
+    Start_issue --> T_repro
+    T_repro --> T_rule
+    T_rule --> T_review
+    T_review --> G_clear
+    G_clear -- "нет" --> T_rule
+    G_clear -- "да" --> T_newset
+    T_newset --> T_config
+    T_config --> T_manifest
+    T_manifest --> End_ready
+    classDef evStart fill:#1f7a3f,stroke:#0f4523,color:#ffffff
+    classDef evEnd fill:#8a1f1f,stroke:#4a0f0f,color:#ffffff
+    classDef gw fill:#e0a800,stroke:#8a6800,color:#1a1a1a
+    classDef userTask fill:#2b5d8a,stroke:#143349,color:#ffffff
+    classDef svcTask fill:#3a3f4b,stroke:#1b1e24,color:#ffffff
+    class Start_issue evStart
+    class T_repro,T_rule,T_review,T_config userTask
+    class G_clear gw
+    class T_newset,T_manifest svcTask
+    class End_ready evEnd

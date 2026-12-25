@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_evaluation_gate"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="portfolio/tools/bpmn_gen.py" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_evaluation_gate">
+    <bpmn:participant id="Participant_evaluation_gate" name="Регрессионное сравнение и допуск" processRef="Process_evaluation_gate" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_evaluation_gate" name="Регрессионное сравнение и допуск" isExecutable="false">
+    <bpmn:documentation>Синтетический процесс: изолированный прогон, обязательные инварианты, экспертиза и решение.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_evaluation_gate">
+      <bpmn:lane id="Lane_runner" name="Тестовый runner">
+        <bpmn:flowNodeRef>T_run</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_control" name="Контур оценки">
+        <bpmn:flowNodeRef>Start_eval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_hard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_block</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_block</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_compare</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_pass</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_fix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_fix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_save</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_decline</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_expert" name="Эксперт">
+        <bpmn:flowNodeRef>T_expert</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_approver" name="Ответственный">
+        <bpmn:flowNodeRef>T_approve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_approved</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+      <bpmn:startEvent id="Start_eval" name="Запрошен прогон">
+        <bpmn:outgoing>Flow_01</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="T_run" name="Прогнать baseline и candidate
+на тестовых адаптерах">
+        <bpmn:incoming>Flow_01</bpmn:incoming>
+        <bpmn:outgoing>Flow_02</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_check" name="Проверить трассы, схему
+и обязательные правила">
+        <bpmn:incoming>Flow_02</bpmn:incoming>
+        <bpmn:outgoing>Flow_03</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="G_hard" name="Критический FAIL
+или ERROR/пропуск?">
+        <bpmn:incoming>Flow_03</bpmn:incoming>
+        <bpmn:outgoing>Flow_04</bpmn:outgoing>
+        <bpmn:outgoing>Flow_06</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="T_block" name="Зафиксировать блокировку
+и причины">
+        <bpmn:incoming>Flow_04</bpmn:incoming>
+        <bpmn:outgoing>Flow_05</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="End_block" name="Version BLOCKED">
+        <bpmn:incoming>Flow_05</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:exclusiveGateway id="G_review" name="Есть REVIEW?">
+        <bpmn:incoming>Flow_06</bpmn:incoming>
+        <bpmn:outgoing>Flow_07</bpmn:outgoing>
+        <bpmn:outgoing>Flow_09</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="T_expert" name="Оценить по рубрике
+и сохранить основание">
+        <bpmn:incoming>Flow_07</bpmn:incoming>
+        <bpmn:outgoing>Flow_08</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="T_compare" name="Проверить сопоставимость,
+регрессии и полноту">
+        <bpmn:incoming>Flow_08</bpmn:incoming>
+        <bpmn:incoming>Flow_09</bpmn:incoming>
+        <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="G_pass" name="Gate выполнен?">
+        <bpmn:incoming>Flow_10</bpmn:incoming>
+        <bpmn:outgoing>Flow_11</bpmn:outgoing>
+        <bpmn:outgoing>Flow_13</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="T_fix" name="Сформировать отчёт
+об отказе">
+        <bpmn:incoming>Flow_11</bpmn:incoming>
+        <bpmn:outgoing>Flow_12</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="End_fix" name="Требуется новый прогон">
+        <bpmn:incoming>Flow_12</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:userTask id="T_approve" name="Рассмотреть отчёт
+конкретной версии">
+        <bpmn:incoming>Flow_13</bpmn:incoming>
+        <bpmn:outgoing>Flow_14</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="G_decide" name="Ответственный допускает?">
+        <bpmn:incoming>Flow_14</bpmn:incoming>
+        <bpmn:outgoing>Flow_15</bpmn:outgoing>
+        <bpmn:outgoing>Flow_16</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="T_save" name="Зафиксировать допуск
+версии и ревизии">
+        <bpmn:incoming>Flow_15</bpmn:incoming>
+        <bpmn:outgoing>Flow_17</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="End_approved" name="Допущено к следующему этапу">
+        <bpmn:incoming>Flow_17</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="End_decline" name="Допуск не подтверждён">
+        <bpmn:incoming>Flow_16</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_eval" targetRef="T_run" />
+      <bpmn:sequenceFlow id="Flow_02" sourceRef="T_run" targetRef="T_check" />
+      <bpmn:sequenceFlow id="Flow_03" sourceRef="T_check" targetRef="G_hard" />
+      <bpmn:sequenceFlow id="Flow_04" name="да" sourceRef="G_hard" targetRef="T_block" />
+      <bpmn:sequenceFlow id="Flow_05" sourceRef="T_block" targetRef="End_block" />
+      <bpmn:sequenceFlow id="Flow_06" name="нет" sourceRef="G_hard" targetRef="G_review" />
+      <bpmn:sequenceFlow id="Flow_07" name="да" sourceRef="G_review" targetRef="T_expert" />
+      <bpmn:sequenceFlow id="Flow_08" sourceRef="T_expert" targetRef="T_compare" />
+      <bpmn:sequenceFlow id="Flow_09" name="нет" sourceRef="G_review" targetRef="T_compare" />
+      <bpmn:sequenceFlow id="Flow_10" sourceRef="T_compare" targetRef="G_pass" />
+      <bpmn:sequenceFlow id="Flow_11" name="нет" sourceRef="G_pass" targetRef="T_fix" />
+      <bpmn:sequenceFlow id="Flow_12" sourceRef="T_fix" targetRef="End_fix" />
+      <bpmn:sequenceFlow id="Flow_13" name="да" sourceRef="G_pass" targetRef="T_approve" />
+      <bpmn:sequenceFlow id="Flow_14" sourceRef="T_approve" targetRef="G_decide" />
+      <bpmn:sequenceFlow id="Flow_15" name="да" sourceRef="G_decide" targetRef="T_save" />
+      <bpmn:sequenceFlow id="Flow_16" name="нет" sourceRef="G_decide" targetRef="End_decline" />
+      <bpmn:sequenceFlow id="Flow_17" sourceRef="T_save" targetRef="End_approved" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_evaluation_gate">
+    <bpmndi:BPMNPlane id="Plane_evaluation_gate" bpmnElement="Collaboration_evaluation_gate">
+      <bpmndi:BPMNShape id="Shape_Participant_evaluation_gate" bpmnElement="Participant_evaluation_gate" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="2350" height="980" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_runner" bpmnElement="Lane_runner" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="2320" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_control" bpmnElement="Lane_control" isHorizontal="true">
+        <dc:Bounds x="190" y="260" width="2320" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_expert" bpmnElement="Lane_expert" isHorizontal="true">
+        <dc:Bounds x="190" y="700" width="2320" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_approver" bpmnElement="Lane_approver" isHorizontal="true">
+        <dc:Bounds x="190" y="880" width="2320" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_eval" bpmnElement="Start_eval">
+        <dc:Bounds x="267" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="232" y="374" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_run" bpmnElement="T_run">
+        <dc:Bounds x="415" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_check" bpmnElement="T_check">
+        <dc:Bounds x="605" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_hard" bpmnElement="G_hard">
+        <dc:Bounds x="830" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="795" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_block" bpmnElement="T_block">
+        <dc:Bounds x="985" y="570" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_block" bpmnElement="End_block">
+        <dc:Bounds x="1217" y="592" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1182" y="634" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_review" bpmnElement="G_review">
+        <dc:Bounds x="1020" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="985" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_expert" bpmnElement="T_expert">
+        <dc:Bounds x="1175" y="750" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_compare" bpmnElement="T_compare">
+        <dc:Bounds x="1365" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_pass" bpmnElement="G_pass">
+        <dc:Bounds x="1590" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1555" y="381" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_fix" bpmnElement="T_fix">
+        <dc:Bounds x="1745" y="440" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_fix" bpmnElement="End_fix">
+        <dc:Bounds x="1977" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1942" y="504" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_approve" bpmnElement="T_approve">
+        <dc:Bounds x="1745" y="930" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_decide" bpmnElement="G_decide">
+        <dc:Bounds x="1970" y="945" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1935" y="1001" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_save" bpmnElement="T_save">
+        <dc:Bounds x="2125" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_approved" bpmnElement="End_approved">
+        <dc:Bounds x="2357" y="952" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2322" y="994" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_decline" bpmnElement="End_decline">
+        <dc:Bounds x="2167" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2132" y="504" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_01" bpmnElement="Flow_01">
+        <di:waypoint x="303" y="350" />
+        <di:waypoint x="359" y="350" />
+        <di:waypoint x="359" y="170" />
+        <di:waypoint x="415" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_02" bpmnElement="Flow_02">
+        <di:waypoint x="535" y="170" />
+        <di:waypoint x="570" y="170" />
+        <di:waypoint x="570" y="350" />
+        <di:waypoint x="605" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_03" bpmnElement="Flow_03">
+        <di:waypoint x="725" y="350" />
+        <di:waypoint x="830" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_04" bpmnElement="Flow_04">
+        <di:waypoint x="880" y="350" />
+        <di:waypoint x="932" y="350" />
+        <di:waypoint x="932" y="610" />
+        <di:waypoint x="985" y="610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="912" y="586" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_05" bpmnElement="Flow_05">
+        <di:waypoint x="1105" y="610" />
+        <di:waypoint x="1217" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_06" bpmnElement="Flow_06">
+        <di:waypoint x="880" y="350" />
+        <di:waypoint x="1020" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1000" y="326" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_07" bpmnElement="Flow_07">
+        <di:waypoint x="1070" y="350" />
+        <di:waypoint x="1122" y="350" />
+        <di:waypoint x="1122" y="790" />
+        <di:waypoint x="1175" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1102" y="766" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_08" bpmnElement="Flow_08">
+        <di:waypoint x="1295" y="790" />
+        <di:waypoint x="1330" y="790" />
+        <di:waypoint x="1330" y="350" />
+        <di:waypoint x="1365" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_09" bpmnElement="Flow_09">
+        <di:waypoint x="1070" y="350" />
+        <di:waypoint x="1365" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1345" y="326" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="1485" y="350" />
+        <di:waypoint x="1590" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
+        <di:waypoint x="1640" y="350" />
+        <di:waypoint x="1692" y="350" />
+        <di:waypoint x="1692" y="480" />
+        <di:waypoint x="1745" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1672" y="456" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
+        <di:waypoint x="1865" y="480" />
+        <di:waypoint x="1977" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_13" bpmnElement="Flow_13">
+        <di:waypoint x="1640" y="350" />
+        <di:waypoint x="1692" y="350" />
+        <di:waypoint x="1692" y="970" />
+        <di:waypoint x="1745" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1672" y="946" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_14" bpmnElement="Flow_14">
+        <di:waypoint x="1865" y="970" />
+        <di:waypoint x="1970" y="970" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_15" bpmnElement="Flow_15">
+        <di:waypoint x="2020" y="970" />
+        <di:waypoint x="2072" y="970" />
+        <di:waypoint x="2072" y="350" />
+        <di:waypoint x="2125" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2052" y="326" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_16" bpmnElement="Flow_16">
+        <di:waypoint x="2020" y="970" />
+        <di:waypoint x="2093" y="970" />
+        <di:waypoint x="2093" y="480" />
+        <di:waypoint x="2167" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2073" y="456" width="90" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_17" bpmnElement="Flow_17">
+        <di:waypoint x="2245" y="350" />
+        <di:waypoint x="2301" y="350" />
+        <di:waypoint x="2301" y="970" />
+        <di:waypoint x="2357" y="970" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
