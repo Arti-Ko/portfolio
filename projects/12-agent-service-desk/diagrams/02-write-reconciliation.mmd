@@ -1,0 +1,57 @@
+flowchart LR
+    subgraph Lane_operator["Оператор"]
+        direction LR
+        Start_confirm(("Подтверждена версия"))
+        End_success(("Успех подтверждён"))
+    end
+    subgraph Lane_svc["Сервис заявок"]
+        direction LR
+        T_check["Проверить состояние,<br/>право, версию и ключ"]
+        G_check{"Итог проверки?"}
+        T_commit["Атомарно создать<br/>операцию ACCEPTED"]
+        T_return["Вернуть существующую<br/>операцию"]
+        T_reject["Вернуть код ошибки"]
+        End_repeat(("Дубль не создан"))
+        End_reject(("Отклонено"))
+        G_write{"Фактический исход?"}
+        G_resolve{"Источник подтвердил?"}
+        T_success["Зафиксировать SUCCEEDED<br/>с ticketId и аудитом"]
+        T_fail["Зафиксировать FAILED"]
+        T_pending["Зафиксировать RECONCILING<br/>и запланировать сверку"]
+        End_failed(("Подтверждён отказ"))
+        End_pending(("Ожидание сверки"))
+    end
+    subgraph Lane_registry["Реестр"]
+        direction LR
+        T_write["Записать по ключу"]
+        T_resolve["Сверить результат<br/>по ключу"]
+    end
+    Start_confirm --> T_check
+    T_check --> G_check
+    G_check -- "отказ" --> T_reject
+    T_reject --> End_reject
+    G_check -- "точный повтор" --> T_return
+    T_return --> End_repeat
+    G_check -- "новый" --> T_commit
+    T_commit --> T_write
+    T_write --> G_write
+    G_write -- "успех" --> T_success
+    G_write -- "отказ" --> T_fail
+    G_write -- "неизвестно" --> T_resolve
+    T_resolve --> G_resolve
+    G_resolve -- "успех" --> T_success
+    G_resolve -- "отказ" --> T_fail
+    G_resolve -- "неизвестно" --> T_pending
+    T_pending --> End_pending
+    T_fail --> End_failed
+    T_success --> End_success
+    classDef evStart fill:#1f7a3f,stroke:#0f4523,color:#ffffff
+    classDef evEnd fill:#8a1f1f,stroke:#4a0f0f,color:#ffffff
+    classDef gw fill:#e0a800,stroke:#8a6800,color:#1a1a1a
+    classDef svcTask fill:#3a3f4b,stroke:#1b1e24,color:#ffffff
+    classDef msgTask fill:#5a3a7a,stroke:#2e1c40,color:#ffffff
+    class Start_confirm evStart
+    class T_check,T_commit,T_write,T_resolve,T_pending,T_fail,T_success svcTask
+    class G_check,G_write,G_resolve gw
+    class T_reject,T_return msgTask
+    class End_reject,End_repeat,End_pending,End_failed,End_success evEnd
